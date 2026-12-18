@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordo · Every point captured</title>
+<meta name="claude:search" content="A one-page product website for Ordo, an open-ear camera headset for tennis players. A tennis ball knocks the logo into place, a 3D player and headset turn with the cursor, and the page scrolls into a newspaper front page, with a full-colour photo to magnify and stories to open, that zooms into the footer. Cinematic black-and-white sports styling with full-colour photos, like a premium product launch page.">
+<meta name="description" content="Ordo is an open-ear wearable with a built-in camera. It records your match through your own eyes, so the score is never in question.">
+<meta name="theme-color" content="#000000">
+<script>document.documentElement.classList.add('js');</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Oswald:wght@500;600;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=UnifrakturMaguntia&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<!-- Three.js comes from the CDN; scenes.js imports it through this map -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- Tennis ball artwork, reused by the intro, the scroll cue and the logo replay -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- optic yellow-green felt, lit from the top left -->
+    <radialGradient id="ballFelt" cx="36%" cy="32%" r="74%">
+      <stop offset="0" stop-color="#f4ff86"/>
+      <stop offset=".42" stop-color="#d9ef34"/>
+      <stop offset=".82" stop-color="#b2cb1b"/>
+      <stop offset="1" stop-color="#83980f"/>
+    </radialGradient>
+    <radialGradient id="ballShadow" cx="40%" cy="36%" r="68%">
+      <stop offset=".58" stop-color="#2c3a00" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2c3a00" stop-opacity=".42"/>
+    </radialGradient>
+    <radialGradient id="ballShine" cx="34%" cy="27%" r="30%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="ballClip"><circle cx="50" cy="50" r="48"/></clipPath>
+    <!-- fuzzy felt fibres -->
+    <filter id="ballFuzz" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 .78  1.3 0 0 0 -.62"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <symbol id="ball-art" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="48" fill="url(#ballFelt)"/>
+      <g clip-path="url(#ballClip)">
+        <rect width="100" height="100" fill="#000" filter="url(#ballFuzz)" opacity=".55"/>
+        <!-- the white rubber seam, sitting in a shallow groove -->
+        <g fill="none" stroke-linecap="round">
+          <path d="M13 15C41 32 41 68 13 85" stroke="#5d6d08" stroke-opacity=".5" stroke-width="8"/>
+          <path d="M87 15C59 32 59 68 87 85" stroke="#5d6d08" stroke-opacity=".5" stroke-width="8"/>
+          <path d="M13 15C41 32 41 68 13 85" stroke="#fbfdf1" stroke-width="4.4"/>
+          <path d="M87 15C59 32 59 68 87 85" stroke="#fbfdf1" stroke-width="4.4"/>
+        </g>
+        <circle cx="50" cy="50" r="48" fill="url(#ballShadow)"/>
+        <circle cx="50" cy="50" r="48" fill="url(#ballShine)"/>
+      </g>
+      <!-- fibres catching the light around the edge -->
+      <circle cx="50" cy="50" r="48.4" fill="none" stroke="#e4f55a" stroke-width="1.8" stroke-dasharray=".5 1.3" opacity=".75"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- Opening animation: black screen, a ball hits the logo into the nav bar -->
+<div class="intro" id="intro">
+  <button class="intro-skip" id="introSkip" type="button">Skip intro</button>
+</div>
+<div class="fx-layer" id="fx" aria-hidden="true"></div>
+<div class="fx-dust" id="fxDust" aria-hidden="true"></div>
+<div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-label" id="cursorLabel"></span></div>
+
+<header class="nav" id="nav">
+  <a href="#top" class="logo" id="logo" aria-label="Ordo, back to top">Ordo</a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#player">Player</a>
+    <a href="#product">Product</a>
+    <a href="#features">Features</a>
+    <a href="#action">In action</a>
+  </nav>
+  <a href="#stay" class="btn nav-cta magnetic">Stay updated</a>
+</header>
+
+<button class="score" id="score" type="button" aria-label="Scroll to the next section">
+  <span class="score-label">Score</span>
+  <span class="score-value"><span class="score-flip" id="scoreValue">LOVE</span></span>
+  <span class="score-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+</button>
+
+<main id="top">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero" id="hero" aria-label="Ordo">
+    <div class="hero-media" id="heroMedia">
+      <div class="hero-layer hero-bw">
+        <div class="hero-zoom">
+          <img data-asset="heroPhoto" src="assets/hero-player.jpg" alt="A tennis player on court wearing the Ordo open-ear camera headset on his right ear." fetchpriority="high" draggable="false">
+        </div>
+      </div>
+      <div class="hero-layer hero-color" id="heroColor" aria-hidden="true">
+        <div class="hero-zoom">
+          <img data-asset="heroPhoto" src="assets/hero-player.jpg" alt="" draggable="false">
+        </div>
+      </div>
+    </div>
+    <div class="hero-shade"></div>
+
+    <div class="hero-content">
+      <h1 class="hero-title">
+        <span class="line"><span>Every point <em>captured.</em></span></span>
+        <span class="line"><span>Every call <em>clearer.</em></span></span>
+        <span class="line"><span>Every game <em>fairer.</em></span></span>
+      </h1>
+      <p class="hero-sub">Ordo is an open-ear wearable with a built-in camera. It records your match through your own eyes, so the score is never in question.</p>
+      <div class="hero-ctas">
+        <a href="#stay" class="btn btn-solid magnetic">Stay updated</a>
+        <a href="#action" class="btn btn-outline magnetic">See it in action
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <a href="#player" class="scroll-cue" aria-label="Scroll to the next section">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#ball-art"/></svg>
+      <span class="cue-floor"></span>
+      <span>Scroll</span>
+    </a>
+  </section>
+
+  <!-- ===================== THE PLAYER (3D) ===================== -->
+  <section class="player" id="player" aria-labelledby="playerTitle">
+    <div class="net-texture" aria-hidden="true"></div>
+    <div class="stage" id="playerStage" data-cursor="turn">
+      <canvas id="playerCanvas" role="img" aria-label="3D model of a tennis player wearing the Ordo headset. Move the cursor across the section to turn him around."></canvas>
+      <p class="stage-fallback">The 3D player needs WebGL, which this browser has turned off.</p>
+    </div>
+    <div class="player-copy">
+      <p class="eyebrow reveal">01 · The player</p>
+      <h2 id="playerTitle" class="h2 reveal-words">See it from every <em>angle.</em></h2>
+      <p class="lead reveal" style="--d:.15s">Light, open-ear and locked in place through every serve, sprint and slide.</p>
+      <p class="hint" id="playerHint"><span class="hint-dot"></span><span id="playerHintText">Move your cursor to turn the player</span></p>
+      <button class="zoom-toggle" id="playerZoom" type="button" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5"/></svg>
+        <span id="playerZoomLabel">Zoom to the face</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================== THE PRODUCT (3D) + FEATURES ===================== -->
+  <section class="product" id="product" aria-labelledby="productTitle">
+    <div class="product-head">
+      <p class="eyebrow reveal">02 · The product</p>
+      <h2 id="productTitle" class="h2 reveal-words">Sees, hears, <em>speaks to you.</em></h2>
+    </div>
+
+    <div class="product-stage" id="productStage" data-cursor="drag">
+      <canvas id="productCanvas" role="img" aria-label="3D model of the Ordo headset. It follows your cursor; drag to spin it."></canvas>
+      <div class="hotspots" id="hotspots" aria-hidden="true"></div>
+      <p class="stage-fallback">The 3D headset needs WebGL, which this browser has turned off.</p>
+      <p class="stage-hint" id="productHint">Drag to spin · Hover a feature to explore it</p>
+    </div>
+
+    <div class="features" id="features">
+      <button class="feature reveal" type="button" data-feature="battery" aria-pressed="false">
+        <span class="feature-viz" aria-hidden="true">
+          <svg viewBox="0 0 120 70">
+            <rect class="bat-shell" x="6" y="15" width="98" height="40" rx="9"/>
+            <rect class="bat-cap" x="106" y="27" width="7" height="16" rx="3"/>
+            <rect class="bat-fill" x="12" y="21" width="86" height="28" rx="5"/>
+          </svg>
+        </span>
+        <span class="feature-num"><span class="count">10</span>+ hours</span>
+        <span class="feature-label">Battery life</span>
+        <span class="feature-text">Plays as long as you do.</span>
+      </button>
+
+      <button class="feature reveal" style="--d:.08s" type="button" data-feature="fov" aria-pressed="false">
+        <span class="feature-viz" aria-hidden="true">
+          <svg viewBox="0 0 120 70">
+            <path class="fov-guide" d="M60 64V8"/>
+            <path class="fov-arc" d="M60 64 L17.4 34.2 A52 52 0 0 1 102.6 34.2 Z"/>
+            <circle class="fov-eye" cx="60" cy="64" r="3.5"/>
+          </svg>
+        </span>
+        <span class="feature-num"><span class="count">110</span>°</span>
+        <span class="feature-label">Field of view</span>
+        <span class="feature-text">Sees the whole court, the way you do.</span>
+      </button>
+
+      <button class="feature reveal" style="--d:.16s" type="button" data-feature="shot" aria-pressed="false">
+        <span class="feature-viz" aria-hidden="true">
+          <svg viewBox="0 0 120 70">
+            <path class="court-line" d="M14 66H106L90 14H30Z"/>
+            <path class="court-line" d="M18.9 50H101.1M26.9 24H93.1M60 24V50"/>
+            <path class="court-net" d="M23.2 36H96.8"/>
+            <circle class="shot-target" cx="80" cy="19" r="5"/>
+            <path class="shot-trail" pathLength="1" d="M24 60Q50 -8 80 19"/>
+            <ellipse class="shot-shadow" cx="80" cy="19" rx="3.4" ry="1.3"/>
+            <circle class="shot-ball" cx="80" cy="19" r="3"/>
+          </svg>
+        </span>
+        <span class="feature-num is-long">IMU + depth sensor</span>
+        <span class="feature-label">Shot accuracy</span>
+        <span class="feature-text">Motion and depth sensing measure how accurate every shot is.</span>
+      </button>
+
+      <button class="feature reveal" style="--d:.24s" type="button" data-feature="mics" aria-pressed="false">
+        <span class="feature-viz" aria-hidden="true">
+          <span class="viz-wave"><i></i><i></i><i></i></span>
+        </span>
+        <span class="feature-num">3 microphones</span>
+        <span class="feature-label">Clear audio</span>
+        <span class="feature-text">Captures sound clearly and takes your voice notes.</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================== IN ACTION (VIDEO) ===================== -->
+  <section class="action" id="action" aria-labelledby="actionTitle">
+
+    <div class="action-head">
+      <div>
+        <p class="eyebrow reveal">03 · In action</p>
+        <h2 id="actionTitle" class="h2 reveal-words">The pros are already <em>on camera.</em></h2>
+      </div>
+      <p class="lead reveal" style="--d:.15s">At the FIFA Club World Cup 2025, referees wore cameras and fans saw the game from inside it. Ordo brings that point of view to your court.</p>
+    </div>
+
+    <div class="viewfinder reveal" id="viewfinder">
+      <div class="vf-frame" id="vfFrame">
+        <a class="vf-poster" id="vfPoster" href="https://www.youtube.com/watch?v=XND4YbEH_P0&amp;t=3s" target="_blank" rel="noopener" aria-label="Watch Best Ref Cam Moments, FIFA Club World Cup 2025, on YouTube from 0:03 (opens in a new tab)">
+          <img id="vfPosterImg" alt="" loading="lazy">
+          <span class="vf-poster-title" aria-hidden="true"><b>Best Ref Cam Moments</b>FIFA Club World Cup 2025</span>
+          <span class="vf-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3.5v17l15-8.5z" fill="currentColor"/></svg></span>
+          <span class="vf-watch" aria-hidden="true">Watch on YouTube<svg viewBox="0 0 16 16"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
+      </div>
+      <div class="vf-ui" aria-hidden="true">
+        <span class="vf-corner tl"></span><span class="vf-corner tr"></span>
+        <span class="vf-corner bl"></span><span class="vf-corner br"></span>
+        <span class="vf-rec"><i></i>REC</span>
+        <span class="vf-tc" id="vfTc">00:00:00:00</span>
+      </div>
+    </div>
+    <p class="vf-caption">Footage: FIFA, Best Ref Cam Moments, Club World Cup 2025. Shown as an example of point-of-view cameras in sport. FIFA is not affiliated with Ordo.</p>
+  </section>
+
+  <!-- ===================== FINAL SECTION: NEWSPAPER, THEN FOOTER ===================== -->
+  <section class="finale" id="finale" aria-label="The Ordo Times and site footer">
+    <div class="finale-sticky">
+      <div class="finale-bg"></div>
+
+      <div class="paper-zoom" id="paperZoom">
+        <div class="paper-tilt" id="paperTilt">
+          <!-- older copies of the paper underneath, so the table looks lived in -->
+          <div class="np-under np-under--1" aria-hidden="true"><span>The Ordo Times</span></div>
+          <div class="np-under np-under--2" aria-hidden="true"><span>The Ordo Times</span></div>
+
+          <article class="paper" id="paper" aria-label="The Ordo Times, launch edition">
+            <header class="np-mast">
+              <p class="np-ear np-ear--l">“Every point captured. Every call clearer. Every game fairer.”</p>
+              <h3 class="np-name">The Ordo Times</h3>
+              <p class="np-ear np-ear--r"><b>Launch Edition</b>Court conditions: clear, light breeze. First serve at ten. Details on page 6.</p>
+            </header>
+            <div class="np-dateline">
+              <span><i>Vol. I . . . No. 1</i></span>
+              <span>Sports · Special Edition · Section B</span>
+              <span>$1.00</span>
+            </div>
+
+            <h4 class="np-headline" id="npHeadline">
+              <span>Ordo Changes the Game:</span>
+              <span>Every Point on Camera</span>
+            </h4>
+            <p class="np-sub"><span>The open-ear wearable that sees the match through your eyes</span></p>
+
+            <div class="np-main">
+              <div class="np-col np-col--l np-story" data-cursor="Read">
+                <h5 class="np-kicker">The Court<br>in Your<br>Ear</h5>
+                <p class="np-deck">A Wearable That Films Every Rally From the Player’s Own View</p>
+                <p class="np-by">By THE ORDO TEAM</p>
+                <div class="np-text">
+                  <p><span class="np-place">ON COURT</span>—For decades, tennis players at every level have lived with missed calls, disputed points and matches that nobody recorded. Ordo was built to change that.</p>
+                  <p>The headset hooks over the ear and leaves it open. A camera on the right side films the match in first person, exactly as the player sees it, while the player still hears the ball, the court and the opponent.</p>
+                  <p>There is no rig to strap on and no tripod to set up behind the baseline. Players put it on, play, and the match is recorded.</p>
+                  <p class="np-cont">Continued on Page 6</p>
+                </div>
+              </div>
+
+              <figure class="np-photo">
+                <div class="np-photo-frame" id="npFrame"><img id="paperPhoto" data-asset="paperPhoto" src="assets/paper-photo.webp" alt="A player on a blue court tossing the ball for her serve, wearing the Ordo headset." loading="lazy" draggable="false"><span class="np-loupe" id="npLoupe" aria-hidden="true"></span></div>
+                <figcaption><span class="np-credit">Photograph: Ordo</span><b>EYES ON THE TOSS</b>—The Ordo headset records every serve exactly as the player sees it.</figcaption>
+              </figure>
+
+              <div class="np-col np-col--r np-story" data-cursor="Read">
+                <h5 class="np-kicker">Line<br>Calls,<br>Settled</h5>
+                <p class="np-deck">Players Can Check the Point Moments After It Is Played</p>
+                <p class="np-by">By ORDO SPORTS DESK</p>
+                <div class="np-text">
+                  <p>The idea is simple: an unobtrusive way to check every line call and review match footage straight after play.</p>
+                  <p>A 110° field of view takes in the whole court, the way the player sees it. An IMU and a depth sensor measure how accurate every shot is.</p>
+                  <p>Three microphones capture clear audio and voice notes between points, and the battery runs for more than ten hours.</p>
+                  <p class="np-cont">Continued on Page 7</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="np-bottom">
+              <div class="np-b np-b--l np-story" data-cursor="Read">
+                <h5 class="np-kicker np-kicker--s">Ten Hours, One Charge</h5>
+                <p class="np-deck np-deck--s">Battery Built for the Longest Matches</p>
+                <div class="np-text"><p>More than ten hours of recording on one charge lasts from the warm-up to the final point, and the session after that.</p></div>
+              </div>
+              <div class="np-b np-b--c np-story" data-cursor="Read">
+                <h5 class="np-big">Every Game Fairer</h5>
+                <p class="np-deck">Motion and Depth Sensing Bring Certainty to the Club Court</p>
+                <div class="np-text np-text--2"><p>When a call is close, players no longer have to rely on memory. They can check the footage together, agree, and play on.</p><p>The same recording becomes a training tool: every serve, every rally and every decision, seen again from the spot where it was played.</p></div>
+              </div>
+              <div class="np-b np-b--r np-story" data-cursor="Read">
+                <h5 class="np-kicker np-kicker--s">Three Microphones</h5>
+                <p class="np-deck np-deck--s">Clear Audio, and Voice Notes Between Points</p>
+                <div class="np-text"><p>Record a quick note on tactics, form or the next opponent without reaching for a phone.</p></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="finale-shade" id="finaleShade"></div>
+      <p class="np-hint" id="npHint" aria-hidden="true">Move over the photo to look closer · Click a story to read it</p>
+
+      <!-- a story from the paper, cut out and opened at a readable size -->
+      <div class="clip" id="clip" hidden>
+        <div class="clip-sheet" role="dialog" aria-modal="true" aria-label="Story from The Ordo Times">
+          <button class="clip-close" id="clipClose" type="button" aria-label="Close the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <p class="clip-mast">The Ordo Times <span>Launch Edition</span></p>
+          <div class="clip-body" id="clipBody"></div>
+        </div>
+      </div>
+
+      <footer class="site-footer" id="siteFooter">
+        <p class="footer-word" aria-hidden="true">Ordo</p>
+        <p class="footer-tag">Bring everything in order.</p>
+        <hr class="footer-rule">
+        <div class="footer-grid">
+          <ul class="footer-links">
+            <li><a href="#product">Product</a></li>
+            <li><a href="#">Privacy</a></li>
+            <li><a href="#">FAQ</a></li>
+          </ul>
+          <ul class="footer-links">
+            <li><a href="#">About</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#">Talk with us</a></li>
+          </ul>
+          <div class="footer-stay" id="stay">
+            <div class="socials">
+              <a href="#" aria-label="Ordo on Instagram"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg></a>
+              <a href="#" aria-label="Ordo on X"><svg viewBox="0 0 24 24"><path d="M4.5 4.5h4.2l10.8 15h-4.2zM19.2 4.5l-6.1 6.7M4.8 19.5l6.1-6.7"/></svg></a>
+              <a href="#" aria-label="Ordo on LinkedIn"><svg viewBox="0 0 24 24"><path d="M6.5 10v8M6.5 6.3v.1M10.5 18v-8M10.5 13.2c0-1.9 1.3-3.2 3-3.2s2.9 1.2 2.9 3.1V18"/><rect x="3" y="3" width="18" height="18" rx="3.5"/></svg></a>
+              <a href="#" aria-label="Email Ordo"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.8 7 8.2 6 8.2-6"/></svg></a>
+            </div>
+            <p class="stay-label">Stay updated</p>
+            <p class="stay-text">Early news, exclusive drops. No spam.</p>
+            <form class="stay-form" id="stayForm" novalidate>
+              <label class="sr-only" for="stayEmail">Email address</label>
+              <input id="stayEmail" type="email" name="email" placeholder="Your email" autocomplete="email" required>
+              <button type="submit" aria-label="Subscribe"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></svg></button>
+            </form>
+            <p class="stay-msg" id="stayMsg" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+<script src="main.js"></script>
+<script src="scenes.js"></script>
+</body>
+</html>
